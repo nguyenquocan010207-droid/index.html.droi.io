@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VirtualWork</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:     #0A0F1E;
+      --bg2:    #111827;
+      --bg3:    #1A2035;
+      --card:   #1E2740;
+      --accent: #6C63FF;
+      --mint:   #00D4AA;
+      --orange: #FF6B35;
+      --text:   #E8ECFF;
+      --muted:  #8892B0;
+      --border: rgba(108,99,255,0.2);
+      --fh: 'Space Grotesk', sans-serif;
+      --fb: 'Inter', sans-serif;
+    }
+
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--fb);
+      min-height: 100vh;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: sticky; top: 0; z-index: 200;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 32px;
+      background: rgba(10,15,30,0.96);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+    }
+    .nav-logo {
+      font-family: var(--fh); font-weight: 700; font-size: 20px;
+      color: var(--accent); cursor: pointer; user-select: none;
+    }
+    .nav-logo span { color: var(--mint); }
+    .nav-tabs { display: flex; gap: 4px; }
+    .nav-tab {
+      padding: 7px 16px; border-radius: 8px;
+      font-size: 13px; font-weight: 500;
+      border: none; background: transparent; color: var(--muted);
+      cursor: pointer; transition: all .2s;
+    }
+    .nav-tab:hover { background: var(--bg3); color: var(--text); }
+    .nav-tab.active { background: var(--accent); color: #fff; }
+    .nav-avatar {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--mint));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700; color: #fff; cursor: pointer;
+    }
+
+    /* ── PAGES ── */
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* ── PAGE HEADER (breadcrumb + back btn) ── */
+    .page-header {
+      display: flex; align-items: center; gap: 10px;
+      padding: 13px 32px;
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+    }
+    .back-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 14px; border-radius: 8px;
+      border: 1px solid var(--border); background: transparent;
+      color: var(--muted); font-size: 13px; font-weight: 500;
+      cursor: pointer; font-family: var(--fb); transition: all .18s;
+    }
+    .back-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(108,99,255,0.08); }
+    .back-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+    .ph-sep { color: var(--muted); font-size: 13px; }
+    .ph-title { font-family: var(--fh); font-size: 15px; font-weight: 600; color: var(--text); }
+    .ph-sub { font-size: 13px; color: var(--muted); }
+
+    /* ══════════════════════════════
+       HOME PAGE
+    ══════════════════════════════ */
+    .hero {
+      padding: 60px 32px 48px;
+      text-align: center;
+      background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(108,99,255,0.13) 0%, transparent 70%);
+      border-bottom: 1px solid var(--border);
+    }
+    .hero-badge {
+      display: inline-block; padding: 4px 16px; border-radius: 20px;
+      border: 1px solid var(--accent); color: var(--accent);
+      font-size: 12px; font-weight: 500; letter-spacing: .05em;
+      margin-bottom: 22px;
+    }
+    .hero h1 {
+      font-family: var(--fh); font-size: 34px; font-weight: 700;
+      line-height: 1.25; margin-bottom: 10px; min-height: 2.6em;
+    }
+    #typing-text { color: var(--accent); }
+    .cursor { display: inline-block; width: 3px; height: 1.1em; background: var(--accent); margin-left: 2px; vertical-align: text-bottom; animation: blink .7s step-end infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+    .hero-sub { font-size: 15px; color: var(--muted); margin-bottom: 30px; }
+    .hero-cta {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 13px 30px; border-radius: 10px;
+      background: var(--accent); color: #fff;
+      font-family: var(--fh); font-weight: 600; font-size: 15px;
+      border: none; cursor: pointer; transition: transform .15s, opacity .15s;
+    }
+    .hero-cta:hover { transform: translateY(-2px); opacity: .9; }
+    .hero-stats { display: flex; justify-content: center; gap: 40px; margin-top: 32px; }
+    .stat-item { text-align: center; }
+    .stat-num { font-family: var(--fh); font-size: 24px; font-weight: 700; color: var(--mint); }
+    .stat-label { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+    /* Filter bar */
+    .filter-bar {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      padding: 16px 32px;
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+    }
+    .filter-label { font-size: 12px; color: var(--muted); font-weight: 500; }
+    .filter-btn {
+      padding: 6px 15px; border-radius: 20px; font-size: 13px; font-weight: 500;
+      border: 1px solid var(--border); background: transparent; color: var(--muted);
+      cursor: pointer; transition: all .15s;
+    }
+    .filter-btn:hover, .filter-btn.active {
+      border-color: var(--accent); color: var(--accent);
+      background: rgba(108,99,255,.1);
+    }
+    .filter-search {
+      margin-left: auto; padding: 7px 16px; border-radius: 20px; font-size: 13px;
+      border: 1px solid var(--border); background: var(--bg3);
+      color: var(--text); outline: none; min-width: 180px; font-family: var(--fb);
+    }
+    .filter-search::placeholder { color: var(--muted); }
+    .filter-search:focus { border-color: var(--accent); }
+
+    /* Project grid */
+    .projects-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 18px; padding: 24px 32px;
+    }
+    .project-card {
+      background: var(--card); border-radius: 14px;
+      border: 1px solid var(--border); padding: 20px;
+      cursor: pointer; position: relative; overflow: hidden;
+      transition: transform .2s, border-color .2s;
+    }
+    .project-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: var(--accent); opacity: 0; transition: opacity .2s;
+    }
+    .project-card:hover { transform: translateY(-3px); border-color: var(--accent); }
+    .project-card:hover::before { opacity: 1; }
+    .card-top { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .company-logo {
+      width: 40px; height: 40px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; flex-shrink: 0;
+    }
+    .company-name { font-size: 12px; color: var(--muted); }
+    .diff-badge {
+      display: inline-block; padding: 2px 8px; border-radius: 4px;
+      font-size: 10px; font-weight: 600; margin-left: 6px;
+    }
+    .diff-beginner     { background: rgba(0,212,170,.15); color: var(--mint); }
+    .diff-intermediate { background: rgba(108,99,255,.15); color: #9d97ff; }
+    .diff-expert       { background: rgba(255,107,53,.15); color: var(--orange); }
+    .card-title {
+      font-family: var(--fh); font-weight: 600; font-size: 14px;
+      line-height: 1.45; margin-bottom: 12px; color: var(--text);
+    }
+    .card-rewards { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .reward-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 600;
+    }
+    .reward-xp   { background: rgba(0,212,170,.15); color: var(--mint); }
+    .reward-cert { background: rgba(108,99,255,.15); color: #9d97ff; }
+    .card-footer {
+      display: flex; align-items: center; gap: 6px;
+      padding-top: 10px; border-top: 1px solid var(--border);
+      font-size: 12px; color: var(--orange);
+    }
+    .cd-pulse {
+      width: 6px; height: 6px; border-radius: 50%; background: var(--orange);
+      animation: pulse 1s ease-in-out infinite; flex-shrink: 0;
+    }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.8)} }
+
+    .no-results {
+      grid-column: 1/-1; text-align: center;
+      padding: 60px 20px; color: var(--muted); font-size: 15px;
+    }
+
+    /* ══════════════════════════════
+       WORKSPACE PAGE
+    ══════════════════════════════ */
+    .workspace-layout {
+      display: grid; grid-template-columns: 1fr 360px; min-height: calc(100vh - 108px);
+    }
+    .brief-col {
+      padding: 28px 32px; border-right: 1px solid var(--border);
+      overflow-y: auto;
+    }
+    .brief-company-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .brief-logo {
+      width: 44px; height: 44px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center; font-size: 22px;
+      background: rgba(108,99,255,.1); flex-shrink: 0;
+    }
+    .brief-company-name { font-size: 13px; color: var(--muted); }
+    .brief-company-cat  { font-size: 11px; color: var(--accent); margin-top: 2px; }
+    .brief-xp { margin-left: auto; }
+    .brief-title {
+      font-family: var(--fh); font-size: 22px; font-weight: 700;
+      line-height: 1.3; margin-bottom: 10px; color: var(--text);
+    }
+    .brief-tags { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 20px; }
+    .brief-tag {
+      padding: 3px 11px; border-radius: 5px; font-size: 12px; font-weight: 500;
+      background: rgba(108,99,255,.15); color: #9d97ff;
+      border: 1px solid rgba(108,99,255,.25);
+    }
+    .brief-section { margin-bottom: 22px; }
+    .brief-section h3 {
+      font-family: var(--fh); font-size: 11px; font-weight: 600;
+      color: var(--muted); letter-spacing: .08em; text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .brief-section p { font-size: 14px; color: #c5cae8; line-height: 1.7; }
+    .brief-section ul { padding-left: 18px; }
+    .brief-section li { font-size: 14px; color: #c5cae8; line-height: 1.7; margin-bottom: 3px; }
+    .rubric-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 9px 14px; border-radius: 8px; background: var(--bg3); margin-bottom: 7px;
+    }
+    .rubric-name { font-size: 13px; color: var(--text); }
+    .rubric-pts  { font-family: var(--fh); font-size: 13px; font-weight: 600; color: var(--mint); }
+    .attach-btn {
+      padding: 6px 14px; border-radius: 7px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--accent); color: var(--accent);
+      background: transparent; cursor: pointer; transition: background .15s;
+    }
+    .attach-btn:hover { background: rgba(108,99,255,.1); }
+
+    /* Submit column */
+    .submit-col {
+      padding: 22px 20px; background: var(--bg2);
+      display: flex; flex-direction: column; gap: 16px; overflow-y: auto;
+    }
+    .countdown-box {
+      background: var(--card); border-radius: 12px;
+      border: 1px solid var(--border); padding: 18px; text-align: center;
+    }
+    .cd-label { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+    .cd-timer  { display: flex; justify-content: center; align-items: flex-start; gap: 8px; }
+    .cd-unit   { display: flex; flex-direction: column; align-items: center; }
+    .cd-num {
+      font-family: var(--fh); font-size: 28px; font-weight: 700; color: var(--orange);
+      background: var(--bg3); border-radius: 8px; padding: 6px 14px; min-width: 54px;
+    }
+    .cd-sep    { font-size: 24px; font-weight: 700; color: var(--orange); padding-top: 6px; }
+    .cd-unit-label { font-size: 10px; color: var(--muted); margin-top: 5px; }
+    .submit-btn {
+      width: 100%; padding: 14px; border-radius: 10px;
+      background: var(--accent); color: #fff;
+      font-family: var(--fh); font-weight: 600; font-size: 15px;
+      border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: opacity .15s, transform .15s;
+    }
+    .submit-btn:hover { opacity: .88; transform: translateY(-1px); }
+    .progress-box {
+      background: var(--bg3); border-radius: 10px;
+      border: 1px solid var(--border); padding: 14px;
+    }
+    .progress-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .progress-status { font-size: 13px; color: var(--text); margin-bottom: 9px; }
+    .progress-bar-bg { height: 7px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+    .progress-bar-fill { height: 100%; background: var(--accent); border-radius: 4px; }
+    .progress-pct { font-size: 11px; color: var(--muted); margin-top: 5px; }
+
+    .peer-header { font-family: var(--fh); font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 12px; }
+    .peer-card {
+      background: var(--card); border-radius: 10px;
+      border: 1px solid var(--border); padding: 13px; margin-bottom: 10px;
+    }
+    .peer-top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .peer-avatar {
+      width: 30px; height: 30px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700; color: #fff; flex-shrink: 0;
+    }
+    .peer-name { font-size: 13px; font-weight: 500; color: var(--text); }
+    .peer-link { font-size: 12px; color: #9d97ff; text-decoration: none; display: block; margin-top: 1px; }
+    .peer-link:hover { text-decoration: underline; }
+    .peer-time { font-size: 11px; color: var(--muted); margin-left: auto; }
+    .peer-comment { font-size: 13px; color: #c5cae8; line-height: 1.55; }
+    .peer-actions { display: flex; gap: 8px; margin-top: 9px; }
+    .vote-btn {
+      padding: 4px 11px; border-radius: 6px; font-size: 12px; font-weight: 500;
+      border: 1px solid var(--border); background: transparent; color: var(--muted);
+      cursor: pointer; transition: all .15s;
+    }
+    .vote-btn:hover { border-color: var(--mint); color: var(--mint); }
+    .vote-btn.voted { border-color: var(--mint); color: var(--mint); background: rgba(0,212,170,.1); }
+
+    /* ══════════════════════════════
+       PROFILE PAGE
+    ══════════════════════════════ */
+    .profile-layout {
+      display: grid; grid-template-columns: 240px 1fr 260px;
+      min-height: calc(100vh - 108px);
+    }
+    .profile-left {
+      padding: 26px 22px; border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 18px; overflow-y: auto;
+    }
+    .profile-avatar-wrap { text-align: center; }
+    .profile-avatar {
+      width: 84px; height: 84px; border-radius: 50%;
+      margin: 0 auto 12px;
+      background: linear-gradient(135deg, var(--accent), var(--mint));
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--fh); font-size: 30px; font-weight: 700; color: #fff;
+      border: 3px solid var(--accent);
+    }
+    .profile-name   { font-family: var(--fh); font-weight: 700; font-size: 17px; color: var(--text); }
+    .profile-handle { font-size: 13px; color: var(--muted); margin-top: 3px; }
+    .level-box { background: var(--bg3); border-radius: 12px; padding: 16px; }
+    .level-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .level-left { display: flex; align-items: center; gap: 8px; }
+    .level-num   { font-family: var(--fh); font-size: 22px; font-weight: 700; color: var(--accent); }
+    .level-title { font-size: 11px; color: var(--muted); line-height: 1.35; }
+    .level-xp    { font-size: 12px; color: var(--mint); font-weight: 600; }
+    .level-hint  { font-size: 11px; color: var(--muted); margin-bottom: 7px; }
+    .xp-bar-bg   { height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+    .xp-bar-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--accent), var(--mint)); transition: width 1.1s ease; }
+    .pstats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .pstat {
+      background: var(--bg3); border-radius: 9px; padding: 11px; text-align: center;
+    }
+    .pstat-num   { font-family: var(--fh); font-size: 19px; font-weight: 700; color: var(--mint); }
+    .pstat-label { font-size: 10px; color: var(--muted); margin-top: 3px; line-height: 1.35; }
+    .skills-box { background: var(--bg3); border-radius: 12px; padding: 14px; }
+    .skills-box-title { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 9px; }
+    .skill-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .skill-chip {
+      padding: 3px 10px; border-radius: 5px; font-size: 11px; font-weight: 500;
+    }
+
+    .profile-mid { padding: 26px 28px; border-right: 1px solid var(--border); overflow-y: auto; }
+    .section-title {
+      font-family: var(--fh); font-size: 11px; font-weight: 600;
+      color: var(--muted); text-transform: uppercase; letter-spacing: .08em;
+      margin-bottom: 18px;
+    }
+    #radarChart { display: block; margin: 0 auto; max-width: 290px; }
+    .skill-bars { margin-top: 18px; display: flex; flex-direction: column; gap: 9px; }
+    .skill-bar-row { display: flex; align-items: center; gap: 10px; }
+    .skill-bar-label { font-size: 12px; color: var(--muted); min-width: 120px; }
+    .skill-bar-bg { flex: 1; height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+    .skill-bar-fill { height: 100%; border-radius: 3px; transition: width 1.2s ease; }
+    .skill-bar-pct { font-size: 12px; color: var(--mint); font-weight: 600; min-width: 36px; text-align: right; }
+
+    .profile-right { padding: 22px 20px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+    .showcase-card {
+      background: var(--card); border-radius: 11px;
+      border: 1px solid var(--border); padding: 13px;
+      cursor: pointer; transition: border-color .15s, transform .15s;
+    }
+    .showcase-card:hover { border-color: var(--mint); transform: translateX(2px); }
+    .showcase-top { display: flex; align-items: flex-start; gap: 9px; margin-bottom: 7px; }
+    .showcase-icon {
+      width: 34px; height: 34px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; flex-shrink: 0;
+    }
+    .showcase-name    { font-size: 13px; font-weight: 600; color: var(--text); line-height: 1.35; }
+    .showcase-company { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .approved-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 9px; border-radius: 4px;
+      background: rgba(0,212,170,.15); color: var(--mint);
+      font-size: 10px; font-weight: 600;
+    }
+    .showcase-meta { font-size: 11px; color: var(--muted); margin-top: 5px; }
+    .showcase-actions { display: flex; gap: 7px; margin-top: 9px; }
+    .sc-btn {
+      padding: 4px 11px; border-radius: 6px; font-size: 11px; font-weight: 600;
+      border: 1px solid var(--mint); color: var(--mint); background: transparent;
+      cursor: pointer; transition: background .15s;
+    }
+    .sc-btn:hover { background: rgba(0,212,170,.1); }
+    .sc-btn.accent { border-color: var(--accent); color: var(--accent); }
+    .sc-btn.accent:hover { background: rgba(108,99,255,.1); }
+    .showcase-empty {
+      background: transparent; border: 1px dashed var(--border);
+      border-radius: 11px; padding: 20px; text-align: center;
+      color: var(--muted); font-size: 13px; opacity: .7;
+    }
+
+    /* ══════════════════════════════
+       MODAL
+    ══════════════════════════════ */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,.72); z-index: 500;
+      align-items: center; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-box {
+      background: var(--card); border-radius: 18px;
+      border: 1px solid var(--border); padding: 32px;
+      width: 460px; max-width: 94vw;
+    }
+    .modal-title { font-family: var(--fh); font-size: 19px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+    .modal-sub   { font-size: 13px; color: var(--muted); margin-bottom: 20px; line-height: 1.55; }
+    .modal-field { margin-bottom: 15px; }
+    .modal-field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    .modal-input, .modal-select, .modal-textarea {
+      width: 100%; padding: 10px 14px; border-radius: 8px;
+      background: var(--bg3); border: 1px solid var(--border);
+      color: var(--text); font-size: 14px; font-family: var(--fb);
+      outline: none; transition: border-color .15s;
+    }
+    .modal-input:focus, .modal-select:focus, .modal-textarea:focus { border-color: var(--accent); }
+    .modal-input::placeholder, .modal-textarea::placeholder { color: var(--muted); }
+    .modal-textarea { resize: vertical; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+    .modal-cancel {
+      flex: 1; padding: 11px; border-radius: 8px;
+      border: 1px solid var(--border); background: transparent;
+      color: var(--muted); font-size: 14px; cursor: pointer; transition: all .15s;
+    }
+    .modal-cancel:hover { color: var(--text); border-color: var(--muted); }
+    .modal-submit {
+      flex: 2; padding: 11px; border-radius: 8px;
+      background: var(--accent); color: #fff;
+      font-family: var(--fh); font-weight: 600; font-size: 14px;
+      border: none; cursor: pointer; transition: opacity .15s;
+    }
+    .modal-submit:hover { opacity: .88; }
+
+    /* Toast */
+    #toast {
+      position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(80px);
+      background: var(--card); border: 1px solid var(--mint);
+      color: var(--text); font-size: 14px; padding: 13px 24px;
+      border-radius: 12px; z-index: 999; transition: transform .35s ease, opacity .35s;
+      opacity: 0; pointer-events: none; white-space: nowrap;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+    /* Responsive tweaks */
+    @media (max-width: 900px) {
+      .workspace-layout { grid-template-columns: 1fr; }
+      .submit-col { border-top: 1px solid var(--border); }
+      .profile-layout { grid-template-columns: 1fr; }
+      .profile-left, .profile-mid { border-right: none; border-bottom: 1px solid var(--border); }
+    }
+    @media (max-width: 600px) {
+      nav { padding: 12px 16px; }
+      .hero { padding: 40px 16px 32px; }
+      .hero h1 { font-size: 22px; }
+      .filter-bar { padding: 12px 16px; }
+      .projects-grid { padding: 16px; gap: 14px; }
+      .filter-search { min-width: 120px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo" onclick="showPage('home')">💼 Virtual<span>Work</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" id="tab-home"      onclick="showPage('home')">Dự Án</button>
+    <button class="nav-tab"        id="tab-workspace"  onclick="showPage('workspace')">Workspace</button>
+    <button class="nav-tab"        id="tab-profile"    onclick="showPage('profile')">Hồ Sơ</button>
+  </div>
+  <div class="nav-avatar" onclick="showPage('profile')" title="Hồ sơ của tôi">NT</div>
+</nav>
+
+<!-- ══ HOME ══ -->
+<div id="page-home" class="page active">
+  <section class="hero">
+    <div class="hero-badge">🚀 VIRTUALWORK – PLATFORM DÀNH CHO SINH VIÊN</div>
+    <h1><span id="typing-text"></span><span class="cursor"></span></h1>
+    <p class="hero-sub">Làm dự án thực tế – Tích lũy XP – Thay thế CV truyền thống</p>
+    <button class="hero-cta" onclick="showPage('workspace')">⚔️ Thử thách ngay</button>
+    <div class="hero-stats">
+      <div class="stat-item"><div class="stat-num">142</div><div class="stat-label">Dự án đang mở</div></div>
+      <div class="stat-item"><div class="stat-num">3.8k</div><div class="stat-label">Sinh viên tham gia</div></div>
+      <div class="stat-item"><div class="stat-num">87</div><div class="stat-label">Doanh nghiệp</div></div>
+    </div>
+  </section>
+
+  <div class="filter-bar">
+    <span class="filter-label">Ngành:</span>
+    <button class="filter-btn active" onclick="filterCat(this,'all')">Tất cả</button>
+    <button class="filter-btn" onclick="filterCat(this,'dev')">Dev</button>
+    <button class="filter-btn" onclick="filterCat(this,'design')">Design</button>
+    <button class="filter-btn" onclick="filterCat(this,'marketing')">Marketing</button>
+    <span class="filter-label" style="margin-left:12px">Độ khó:</span>
+    <button class="filter-btn" onclick="filterDiff(this,'beginner')">Beginner</button>
+    <button class="filter-btn" onclick="filterDiff(this,'intermediate')">Intermediate</button>
+    <button class="filter-btn" onclick="filterDiff(this,'expert')">Expert</button>
+    <input class="filter-search" type="text" placeholder="🔍 Tìm doanh nghiệp..." oninput="filterSearch(this.value)" />
+  </div>
+
+  <div class="projects-grid" id="projectsGrid"></div>
+</div>
+
+<!-- ══ WORKSPACE ══ -->
+<div id="page-workspace" class="page">
+  <div class="page-header">
+    <button class="back-btn" onclick="showPage('home')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      Trang chủ
+    </button>
+    <span class="ph-sep">/</span>
+    <span class="ph-title">The Coffee House</span>
+    <span class="ph-sep">/</span>
+    <span class="ph-sub">Chiến dịch Trà Sữa Mùa Thu</span>
+  </div>
+  <div class="workspace-layout">
+    <!-- Brief -->
+    <div class="brief-col">
+      <div class="brief-company-row">
+        <div class="brief-logo">☕</div>
+        <div>
+          <div class="brief-company-name">The Coffee House</div>
+          <div class="brief-company-cat">Marketing • Intermediate</div>
+        </div>
+        <div class="brief-xp"><span class="reward-badge reward-xp">⚡ +800 XP</span></div>
+      </div>
+      <div class="brief-title">Thiết kế Chiến dịch Marketing cho Campaign "Trà Sữa Mùa Thu"</div>
+      <div class="brief-tags">
+        <span class="brief-tag">Social Media</span>
+        <span class="brief-tag">Brand Strategy</span>
+        <span class="brief-tag">Content Creation</span>
+        <span class="brief-tag">Canva / Figma</span>
+      </div>
+
+      <div class="brief-section">
+        <h3>Bối cảnh & Yêu cầu</h3>
+        <p>The Coffee House chuẩn bị ra mắt dòng trà sữa mới trong mùa thu 2025. Nhiệm vụ của bạn là xây dựng một chiến dịch truyền thông đa kênh (Facebook, Instagram, TikTok) nhằm tạo buzz và tăng nhận diện thương hiệu trong nhóm đối tượng 18–28 tuổi.</p>
+      </div>
+
+      <div class="brief-section">
+        <h3>Tệp khách hàng mục tiêu</h3>
+        <ul>
+          <li>Độ tuổi: 18–28, sinh viên và người đi làm trẻ</li>
+          <li>Sở thích: lifestyle, check-in quán, chia sẻ ảnh lên mạng xã hội</li>
+          <li>Thói quen: dùng TikTok &gt;2h/ngày, theo dõi KOLs ẩm thực</li>
+          <li>Tâm lý: thích sản phẩm có story, aesthetic, viral-worthy</li>
+        </ul>
+      </div>
+
+      <div class="brief-section">
+        <h3>Tiêu chí chấm điểm (Rubric)</h3>
+        <div class="rubric-row"><span class="rubric-name">Ý tưởng sáng tạo & độc đáo</span><span class="rubric-pts">30 pts</span></div>
+        <div class="rubric-row"><span class="rubric-name">Phân tích target audience</span><span class="rubric-pts">20 pts</span></div>
+        <div class="rubric-row"><span class="rubric-name">Visual design & consistency</span><span class="rubric-pts">25 pts</span></div>
+        <div class="rubric-row"><span class="rubric-name">Kế hoạch triển khai thực tế</span><span class="rubric-pts">25 pts</span></div>
+      </div>
+
+      <div class="brief-section">
+        <h3>Tài liệu đính kèm</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="attach-btn">📄 Brand Guidelines.pdf</button>
+          <button class="attach-btn">🎨 Brand Colors & Fonts</button>
+          <button class="attach-btn">📊 Customer Research</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Submit -->
+    <div class="submit-col">
+      <div class="countdown-box">
+        <div class="cd-label">⏰ Thời gian nộp bài còn lại</div>
+        <div class="cd-timer">
+          <div class="cd-unit"><div class="cd-num" id="ws-d">02</div><div class="cd-unit-label">Ngày</div></div>
+          <div class="cd-sep">:</div>
+          <div class="cd-unit"><div class="cd-num" id="ws-h">14</div><div class="cd-unit-label">Giờ</div></div>
+          <div class="cd-sep">:</div>
+          <div class="cd-unit"><div class="cd-num" id="ws-m">32</div><div class="cd-unit-label">Phút</div></div>
+          <div class="cd-sep">:</div>
+          <div class="cd-unit"><div class="cd-num" id="ws-s">07</div><div class="cd-unit-label">Giây</div></div>
+        </div>
+      </div>
+
+      <button class="submit-btn" onclick="openModal()">📤 Nộp sản phẩm</button>
+
+      <div class="progress-box">
+        <div class="progress-label">Tiến độ của bạn</div>
+        <div class="progress-status">📝 Đang làm việc...</div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:35%"></div></div>
+        <div class="progress-pct">35% hoàn thành</div>
+      </div>
+
+      <div>
+        <div class="peer-header">👥 Bài nộp cộng đồng</div>
+        <div class="peer-card">
+          <div class="peer-top">
+            <div class="peer-avatar" style="background:var(--accent)">MN</div>
+            <div>
+              <div class="peer-name">Minh Nguyệt</div>
+              <a class="peer-link" href="#">figma.com/minh-nguyet-tcf</a>
+            </div>
+            <div class="peer-time">2h trước</div>
+          </div>
+          <div class="peer-comment">Mình tập trung vào content TikTok viral với concept "Lá Vàng Rơi" – kết hợp trend ASMR và aesthetic mùa thu Hà Nội.</div>
+          <div class="peer-actions">
+            <button class="vote-btn voted" onclick="toggleVote(this)">👍 Hữu ích (12)</button>
+            <button class="vote-btn">💬 Bình luận</button>
+          </div>
+        </div>
+        <div class="peer-card">
+          <div class="peer-top">
+            <div class="peer-avatar" style="background:var(--orange)">TH</div>
+            <div>
+              <div class="peer-name">Tuấn Hiếu</div>
+              <a class="peer-link" href="#">canva.com/tuanhieu-design</a>
+            </div>
+            <div class="peer-time">5h trước</div>
+          </div>
+          <div class="peer-comment">Approach của mình là influencer seeding + UGC campaign, tận dụng micro-KOLs Gen Z với budget tối thiểu.</div>
+          <div class="peer-actions">
+            <button class="vote-btn" onclick="toggleVote(this)">👍 Hữu ích (8)</button>
+            <button class="vote-btn">💬 Bình luận</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PROFILE ══ -->
+<div id="page-profile" class="page">
+  <div class="page-header">
+    <button class="back-btn" onclick="showPage('home')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      Trang chủ
+    </button>
+    <span class="ph-sep">/</span>
+    <span class="ph-title">Hồ Sơ Cá Nhân</span>
+    <span class="ph-sep">/</span>
+    <span class="ph-sub">Nguyễn Thanh</span>
+  </div>
+  <div class="profile-layout">
+    <!-- Left -->
+    <div class="profile-left">
+      <div class="profile-avatar-wrap">
+        <div class="profile-avatar">NT</div>
+        <div class="profile-name">Nguyễn Thanh</div>
+        <div class="profile-handle">@thanh.nguyen · TP.HCM</div>
+      </div>
+
+      <div class="level-box">
+        <div class="level-top">
+          <div class="level-left">
+            <div class="level-num">Lv.7</div>
+            <div class="level-title">Advanced<br>UI Designer</div>
+          </div>
+          <div class="level-xp">4,350 XP</div>
+        </div>
+        <div class="level-hint">650 XP đến Level 8</div>
+        <div class="xp-bar-bg"><div class="xp-bar-fill" id="xpBar" style="width:0%"></div></div>
+      </div>
+
+      <div class="pstats-grid">
+        <div class="pstat"><div class="pstat-num">14</div><div class="pstat-label">Dự án hoàn thành</div></div>
+        <div class="pstat"><div class="pstat-num">87%</div><div class="pstat-label">Tỷ lệ approved</div></div>
+        <div class="pstat"><div class="pstat-num">9</div><div class="pstat-label">E-Certificates</div></div>
+        <div class="pstat"><div class="pstat-num">#23</div><div class="pstat-label">Xếp hạng</div></div>
+      </div>
+
+      <div class="skills-box">
+        <div class="skills-box-title">Kỹ năng nổi bật</div>
+        <div class="skill-chips">
+          <span class="skill-chip" style="background:rgba(108,99,255,.2);color:#9d97ff">Figma</span>
+          <span class="skill-chip" style="background:rgba(0,212,170,.15);color:var(--mint)">React</span>
+          <span class="skill-chip" style="background:rgba(255,107,53,.15);color:var(--orange)">Branding</span>
+          <span class="skill-chip" style="background:rgba(108,99,255,.2);color:#9d97ff">UX Research</span>
+          <span class="skill-chip" style="background:rgba(0,212,170,.15);color:var(--mint)">Tailwind</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mid -->
+    <div class="profile-mid">
+      <div class="section-title">Biểu đồ năng lực</div>
+      <canvas id="radarChart" width="290" height="270"></canvas>
+      <div class="skill-bars">
+        <div class="skill-bar-row"><span class="skill-bar-label">Technical Skill</span><div class="skill-bar-bg"><div class="skill-bar-fill" data-w="90" style="width:0%;background:var(--accent)"></div></div><span class="skill-bar-pct">90%</span></div>
+        <div class="skill-bar-row"><span class="skill-bar-label">UX Research</span><div class="skill-bar-bg"><div class="skill-bar-fill" data-w="80" style="width:0%;background:var(--mint)"></div></div><span class="skill-bar-pct">80%</span></div>
+        <div class="skill-bar-row"><span class="skill-bar-label">Teamwork</span><div class="skill-bar-bg"><div class="skill-bar-fill" data-w="70" style="width:0%;background:#9d97ff"></div></div><span class="skill-bar-pct">70%</span></div>
+        <div class="skill-bar-row"><span class="skill-bar-label">Communication</span><div class="skill-bar-bg"><div class="skill-bar-fill" data-w="75" style="width:0%;background:var(--orange)"></div></div><span class="skill-bar-pct">75%</span></div>
+        <div class="skill-bar-row"><span class="skill-bar-label">Creativity</span><div class="skill-bar-bg"><div class="skill-bar-fill" data-w="85" style="width:0%;background:var(--mint)"></div></div><span class="skill-bar-pct">85%</span></div>
+        <div class="skill-bar-row"><span class="skill-bar-label">Problem Solving</span><div class="skill-bar-bg"><div class="skill-bar-fill" data-w="78" style="width:0%;background:var(--accent)"></div></div><span class="skill-bar-pct">78%</span></div>
+      </div>
+    </div>
+
+    <!-- Right -->
+    <div class="profile-right">
+      <div class="section-title">🏆 Verified Showcases</div>
+
+      <div class="showcase-card">
+        <div class="showcase-top">
+          <div class="showcase-icon" style="background:rgba(108,99,255,.15)">🎨</div>
+          <div>
+            <div class="showcase-name">Landing Page – Shopee Flash Sale</div>
+            <div class="showcase-company">Shopee Vietnam</div>
+          </div>
+        </div>
+        <div class="approved-badge">✅ Approved</div>
+        <div class="showcase-meta">Design • Expert • +900 XP</div>
+        <div class="showcase-actions">
+          <button class="sc-btn">Xem sản phẩm</button>
+          <button class="sc-btn accent">Figma</button>
+        </div>
+      </div>
+
+      <div class="showcase-card">
+        <div class="showcase-top">
+          <div class="showcase-icon" style="background:rgba(0,212,170,.1)">💻</div>
+          <div>
+            <div class="showcase-name">Dashboard App – Data Analytics</div>
+            <div class="showcase-company">FPT Software</div>
+          </div>
+        </div>
+        <div class="approved-badge">✅ Approved</div>
+        <div class="showcase-meta">Dev • Intermediate • +750 XP</div>
+        <div class="showcase-actions">
+          <button class="sc-btn">Xem sản phẩm</button>
+          <button class="sc-btn accent">GitHub</button>
+        </div>
+      </div>
+
+      <div class="showcase-card">
+        <div class="showcase-top">
+          <div class="showcase-icon" style="background:rgba(255,107,53,.1)">📱</div>
+          <div>
+            <div class="showcase-name">Social Campaign – Trung Thu</div>
+            <div class="showcase-company">The Coffee House</div>
+          </div>
+        </div>
+        <div class="approved-badge">✅ Approved</div>
+        <div class="showcase-meta">Marketing • Beginner • +500 XP</div>
+        <div class="showcase-actions">
+          <button class="sc-btn">Xem sản phẩm</button>
+          <button class="sc-btn accent">Drive</button>
+        </div>
+      </div>
+
+      <div class="showcase-empty">
+        ➕<br>Hoàn thành thêm dự án để mở khoá showcase mới
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="submitModal">
+  <div class="modal-box">
+    <div class="modal-title">📤 Nộp sản phẩm</div>
+    <div class="modal-sub">Dán link sản phẩm bên dưới. Đảm bảo link có thể truy cập công khai trước khi nộp.</div>
+    <div class="modal-field">
+      <label>Loại sản phẩm</label>
+      <select class="modal-select" id="submitType">
+        <option>🎨 Figma (Design)</option>
+        <option>💻 GitHub (Code)</option>
+        <option>📊 Google Drive (Marketing)</option>
+        <option>🖌️ Canva</option>
+      </select>
+    </div>
+    <div class="modal-field">
+      <label>Link sản phẩm *</label>
+      <input class="modal-input" type="url" id="submitLink" placeholder="https://figma.com/..." />
+    </div>
+    <div class="modal-field">
+      <label>Mô tả ngắn (tùy chọn)</label>
+      <textarea class="modal-textarea" rows="3" placeholder="Mô tả cách tiếp cận của bạn..."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closeModal()">Huỷ bỏ</button>
+      <button class="modal-submit" onclick="submitProject()">🚀 Nộp bài ngay</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+/* ─── DATA ─── */
+const PROJECTS = [
+  { id:1, company:'The Coffee House', logo:'☕', cat:'marketing', diff:'intermediate', title:'Thiết kế Chiến dịch Marketing Trà Sữa Mùa Thu',       xp:800,  deadline: Date.now()+2*864e5+14*36e5 },
+  { id:2, company:'VinFast',          logo:'⚡', cat:'marketing', diff:'expert',       title:'Viết kịch bản TVC xe điện VF9 cho Gen Z',               xp:1200, deadline: Date.now()+1*864e5+6*36e5  },
+  { id:3, company:'MoMo',             logo:'💜', cat:'dev',       diff:'intermediate', title:'Xây dựng UI Dashboard quản lý chi tiêu cá nhân',         xp:900,  deadline: Date.now()+3*864e5+2*36e5  },
+  { id:4, company:'Shopee',           logo:'🛍️', cat:'design',    diff:'beginner',    title:'Thiết kế Banner Flash Sale 9.9 cho mobile app',          xp:500,  deadline: Date.now()+4*864e5+20*36e5 },
+  { id:5, company:'FPT Software',     logo:'🖥️', cat:'dev',       diff:'expert',      title:'Xây dựng REST API cho hệ thống quản lý nhân sự',        xp:1500, deadline: Date.now()+5*864e5+8*36e5  },
+  { id:6, company:'Tiki',             logo:'📦', cat:'design',    diff:'beginner',     title:'Redesign UX luồng checkout giỏ hàng Tiki App',           xp:600,  deadline: Date.now()+6*864e5+16*36e5 },
+];
+
+/* ─── FILTER STATE ─── */
+let activeCat  = 'all';
+let activeDiff = null;
+let searchVal  = '';
+
+/* ─── RENDER ─── */
+function renderProjects() {
+  const grid = document.getElementById('projectsGrid');
+  let list = PROJECTS.filter(p => {
+    if (activeCat !== 'all' && p.cat !== activeCat) return false;
+    if (activeDiff && p.diff !== activeDiff) return false;
+    if (searchVal && !p.company.toLowerCase().includes(searchVal)) return false;
+    return true;
+  });
+  if (!list.length) {
+    grid.innerHTML = '<div class="no-results">😕 Không tìm thấy dự án phù hợp.</div>';
+    return;
+  }
+  grid.innerHTML = list.map(p => `
+    <div class="project-card" onclick="showPage('workspace')">
+      <div class="card-top">
+        <div class="company-logo">${p.logo}</div>
+        <div>
+          <div class="company-name">${p.company}</div>
+          <span class="diff-badge diff-${p.diff}">${cap(p.diff)}</span>
+        </div>
+      </div>
+      <div class="card-title">${p.title}</div>
+      <div class="card-rewards">
+        <span class="reward-badge reward-xp">⚡ +${p.xp} XP</span>
+        <span class="reward-badge reward-cert">🏅 E-Certificate</span>
+      </div>
+      <div class="card-footer">
+        <div class="cd-pulse"></div>
+        <span id="cd-${p.id}">--</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+function filterCat(btn, cat) {
+  document.querySelectorAll('.filter-bar .filter-btn').forEach(b => {
+    if (['all','dev','design','marketing'].some(c => (b.getAttribute('onclick')||'').includes("'"+c+"'")))
+      b.classList.remove('active');
+  });
+  btn.classList.add('active');
+  activeCat = cat; renderProjects();
+}
+
+function filterDiff(btn, diff) {
+  const was = btn.classList.contains('active');
+  document.querySelectorAll('.filter-bar .filter-btn').forEach(b => {
+    if (['beginner','intermediate','expert'].some(d => (b.getAttribute('onclick')||'').includes("'"+d+"'")))
+      b.classList.remove('active');
+  });
+  activeDiff = was ? null : diff;
+  if (!was) btn.classList.add('active');
+  renderProjects();
+}
+
+function filterSearch(val) { searchVal = val.toLowerCase(); renderProjects(); }
+
+/* ─── COUNTDOWN CARDS ─── */
+function fmtMs(ms) {
+  if (ms <= 0) return '⏰ Đã hết hạn';
+  const d=Math.floor(ms/864e5), h=Math.floor(ms%864e5/36e5), m=Math.floor(ms%36e5/6e4), s=Math.floor(ms%6e4/1e3);
+  if (d) return `Còn ${d}n ${h}h ${m}m`;
+  if (h) return `Còn ${h}h ${m}m ${s}s`;
+  return `🔥 Còn ${m}m ${s}s`;
+}
+function updateCards() {
+  PROJECTS.forEach(p => {
+    const el = document.getElementById('cd-'+p.id);
+    if (el) el.textContent = fmtMs(p.deadline - Date.now());
+  });
+}
+
+/* ─── WORKSPACE TIMER ─── */
+const wsDeadline = Date.now() + 2*864e5 + 14*36e5 + 32*6e4 + 7e3;
+function pad(n){ return String(n).padStart(2,'0'); }
+function updateWs() {
+  const ms = Math.max(0, wsDeadline - Date.now());
+  const d=Math.floor(ms/864e5), h=Math.floor(ms%864e5/36e5), m=Math.floor(ms%36e5/6e4), s=Math.floor(ms%6e4/1e3);
+  document.getElementById('ws-d').textContent = pad(d);
+  document.getElementById('ws-h').textContent = pad(h);
+  document.getElementById('ws-m').textContent = pad(m);
+  document.getElementById('ws-s').textContent = pad(s);
+}
+
+/* ─── PAGES ─── */
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.getElementById('tab-'+page).classList.add('active');
+  if (page === 'profile') initProfile();
+}
+
+/* ─── MODAL ─── */
+function openModal()  { document.getElementById('submitModal').classList.add('open'); }
+function closeModal() {
+  document.getElementById('submitModal').classList.remove('open');
+  document.getElementById('submitLink').value = '';
+}
+function submitProject() {
+  const link = document.getElementById('submitLink').value.trim();
+  if (!link) { document.getElementById('submitLink').focus(); return; }
+  closeModal();
+  showToast('🎉 Nộp bài thành công! +800 XP đã được cộng vào hồ sơ của bạn.');
+}
+
+/* ─── TOAST ─── */
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3800);
+}
+
+/* ─── UPVOTE ─── */
+function toggleVote(btn) {
+  const isVoted = btn.classList.toggle('voted');
+  const m = btn.textContent.match(/\((\d+)\)/);
+  if (m) {
+    const n = parseInt(m[1]);
+    btn.textContent = btn.textContent.replace(/\(\d+\)/, `(${isVoted ? n+1 : n-1})`);
+  }
+}
+
+/* ─── PROFILE ─── */
+let radarInited = false;
+function initProfile() {
+  setTimeout(() => {
+    document.getElementById('xpBar').style.width = '87%';
+    document.querySelectorAll('.skill-bar-fill').forEach(el => {
+      el.style.width = el.dataset.w + '%';
+    });
+  }, 80);
+  if (radarInited) return;
+  radarInited = true;
+  new Chart(document.getElementById('radarChart'), {
+    type: 'radar',
+    data: {
+      labels: ['Technical','Research','Teamwork','Communication','Creativity','Problem Solving'],
+      datasets: [{
+        label: 'Năng lực',
+        data: [90, 80, 70, 75, 85, 78],
+        backgroundColor: 'rgba(108,99,255,.18)',
+        borderColor: '#6C63FF', borderWidth: 2,
+        pointBackgroundColor: '#00D4AA',
+        pointBorderColor:     '#00D4AA',
+        pointRadius: 4,
+      }]
+    },
+    options: {
+      responsive: false,
+      scales: { r: {
+        min: 0, max: 100,
+        ticks: { display: false },
+        grid:        { color: 'rgba(108,99,255,.2)' },
+        angleLines:  { color: 'rgba(108,99,255,.2)' },
+        pointLabels: { color: '#8892B0', font: { size: 11, family: 'Inter' } }
+      }},
+      plugins: { legend: { display: false } }
+    }
+  });
+}
+
+/* ─── TYPING EFFECT ─── */
+const WORDS = [
+  'Đập tan bẫy kinh nghiệm – Chứng minh bằng sản phẩm thực tế',
+  'Không CV? Không sao – Hãy để dự án nói thay bạn',
+  'Mỗi task hoàn thành là một bước đến công việc mơ ước',
+];
+let wi=0, ci=0, isTyping=true;
+function typeEffect() {
+  const el = document.getElementById('typing-text');
+  if (!el) return;
+  const word = WORDS[wi];
+  if (isTyping) {
+    el.textContent = word.slice(0, ++ci);
+    if (ci >= word.length) { isTyping = false; setTimeout(typeEffect, 2400); return; }
+  } else {
+    el.textContent = word.slice(0, --ci);
+    if (ci <= 0) { isTyping = true; wi = (wi+1) % WORDS.length; }
+  }
+  setTimeout(typeEffect, isTyping ? 44 : 20);
+}
+
+/* ─── CLOSE MODAL ON OVERLAY CLICK ─── */
+document.getElementById('submitModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+/* ─── INIT ─── */
+renderProjects();
+typeEffect();
+updateCards(); updateWs();
+setInterval(updateCards, 1000);
+setInterval(updateWs,    1000);
+</script>
+</body>
+</html>
